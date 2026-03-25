@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日学习机 - 可爱版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B9D;
+            --secondary: #7EB8DA;
+            --accent: #FFD93D;
+            --success: #6BCB77;
+            --warning: #FF9F45;
+            --bg: #FFF5F8;
+            --white: #ffffff;
+            --text: #4A4A4A;
+            --text-light: #888888;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* 顶部header */
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 20px;
+            text-align: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '🎓';
+            font-size: 80px;
+            position: absolute;
+            right: -20px;
+            top: -20px;
+            opacity: 0.2;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .points-display {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        /* 导航栏 */
+        .tabs {
+            display: flex;
+            background: var(--white);
+            padding: 10px;
+            gap: 10px;
+            overflow-x: auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .tab {
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab:not(.active) {
+            background: #f5f5f5;
+            color: var(--text-light);
+        }
+
+        /* 主内容区 */
+        .content {
+            padding: 20px;
+        }
+
+        /* 任务卡片 */
+        .task-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: transform 0.2s;
+        }
+
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .task-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .task-time {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: none;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-start {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-complete {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-delete {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 计时器弹窗 */
+        .timer-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .timer-modal.active {
+            display: flex;
+        }
+
+        .timer-content {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            width: 90%;
+            max-width: 350px;
+        }
+
+        .timer-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .timer-task-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .timer-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+
+        .timer-progress {
+            height: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .timer-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), var(--secondary));
+            transition: width 1s;
+        }
+
+        .timer-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        /* 添加任务按钮 */
+        .add-task-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            font-size: 30px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(255,107,157,0.4);
+            transition: transform 0.3s;
+        }
+
+        .add-task-btn:hover {
+            transform: scale(1.1);
+        }
+
+        /* 日历视图 */
+        .calendar {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .calendar-day-name {
+            font-size: 12px;
+            color: var(--text-light);
+            padding: 8px 0;
+        }
+
+        .calendar-day {
+            padding: 10px 5px;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .calendar-day.today {
+            background: var(--primary);
+            color: white;
+        }
+
+        .calendar-day.completed {
+            background: var(--success);
+            color: white;
+        }
+
+        .calendar-day.partial {
+            background: var(--warning);
+            color: white;
+        }
+
+        .calendar-day.empty {
+            background: #f5f5f5;
+            color: #ccc;
+        }
+
+        /* 周计划 */
+        .week-plan {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+
+        .day-card {
+            min-width: 120px;
+            background: var(--white);
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .day-card.today {
+            border: 2px solid var(--primary);
+        }
+
+        .day-name {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .day-date {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .day-tasks {
+            font-size: 11px;
+            color: var(--text-light);
+            margin-top: 8px;
+        }
+
+        .day-status {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin: 8px auto 0;
+        }
+
+        .status-complete { background: var(--success); }
+        .status-partial { background: var(--warning); }
+        .status-none { background: #eee; }
+
+        /* 家长端入口 */
+        .parent-btn {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            padding: 10px 20px;
+            background: var(--secondary);
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* 添加任务弹窗 */
+        .add-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .add-modal.active {
+            display: flex;
+        }
+
+        .add-content {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 24px;
+            width: 90%;
+            max-width: 350px;
+        }
+
+        .add-content h3 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--text-light);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--primary);
+        }
+
+        .form-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .form-btns .btn {
+            flex: 1;
+            padding: 12px;
+        }
+
+        /* 动画 */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .celebrate {
+            animation: celebrate 0.5s ease;
+        }
+
+        /* 分类颜色 */
+        .cat-yuwen { background: #FFE5E5; }
+        .cat-shuxue { background: #E5F4FF; }
+        .cat-yingyu { background: #FFF4E5; }
+        .cat-kexue { background: #E5FFE5; }
+        .cat-meishu { background: #FFE5F4; }
+        .cat-yinyue { background: #F4E5FF; }
+        .cat-tiyu { background: #E5FFF4; }
+        .cat-yuedu { background: #FFF0E5; }
+        .cat-qita { background: #F0F0F0; }
+    </style>
+</head>
+<body>
+    <!-- 顶部 -->
+    <div class="header">
+        <h1>🎓 每日学习机</h1>
+        <div class="points-display">
+            ⭐ 今日积分: <span id="todayPoints">0</span>
+        </div>
+    </div>
+
+    <!-- 导航 -->
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('today')">📅 今日任务</div>
+        <div class="tab" onclick="switchTab('week')">📆 周计划</div>
+        <div class="tab" onclick="switchTab('calendar')">🗓️ 日历</div>
+        <div class="tab" onclick="switchTab('stats')">📊 统计</div>
+    </div>
+
+    <!-- 今日任务 -->
+    <div id="todayTab" class="content">
+        <div id="taskList"></div>
+    </div>
+
+    <!-- 周计划 -->
+    <div id="weekTab" class="content" style="display:none;">
+        <div class="week-plan" id="weekPlan"></div>
+    </div>
+
+    <!-- 日历 -->
+    <div id="calendarTab" class="content" style="display:none;">
+        <div class="calendar">
+            <div class="calendar-header">
+                <h3 id="calendarMonth">2026年3月</h3>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+    </div>
+
+    <!-- 统计 -->
+    <div id="statsTab" class="content" style="display:none;">
+        <div class="task-card">
+            <div class="task-icon cat-yuwen">📚</div>
+            <div class="task-info">
+                <div class="task-name">本周完成率</div>
+                <div class="task-time">5天数据</div>
+            </div>
+            <div style="font-size: 24px; color: var(--success);">85%</div>
+        </div>
+        <div class="task-card">
+            <div class="task-icon cat-shuxue">⏱️</div>
+            <div class="task-info">
+                <div class="task-name">累计学习时间</div>
+                <div class="task-time">本周</div>
+            </div>
+            <div style="font-size: 24px; color: var(--secondary);">12h 30m</div>
+        </div>
+    </div>
+
+    <!-- 添加任务按钮 -->
+    <button class="add-task-btn" onclick="showAddModal()">+</button>
+
+    <!-- 家长端按钮 -->
+    <button class="parent-btn" onclick="alert('家长端功能开发中...')">👨‍👩‍👧 家长端</button>
+
+    <!-- 添加任务弹窗 -->
+    <div class="add-modal" id="addModal">
+        <div class="add-content">
+            <h3>➕ 添加任务</h3>
+            <div class="form-group">
+                <label>任务名称</label>
+                <input type="text" id="taskName" placeholder="如：语文朗读">
+            </div>
+            <div class="form-group">
+                <label>任务分类</label>
+                <select id="taskCategory">
+                    <option value="yuwen">📚 语文</option>
+                    <option value="shuxue">🔢 数学</option>
+                    <option value="yingyu">🌏 英语</option>
+                    <option value="kexue">🔬 科学</option>
+                    <option value="meishu">🎨 美术</option>
+                    <option value="yinyue">🎵 音乐</option>
+                    <option value="tiyu">🏃 体育</option>
+                    <option value="yuedu">📖 阅读</option>
+                    <option value="qita">➕ 其他</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>目标时长（分钟）</label>
+                <input type="number" id="taskDuration" value="30" min="5" max="120">
+            </div>
+            <div class="form-group">
+                <label>分配日期</label>
+                <select id="taskDate">
+                    <option value="today">今天</option>
+                    <option value="tomorrow">明天</option>
+                    <option value="后天">后天</option>
+                    <option value="周四">周四</option>
+                    <option value="周五">周五</option>
+                    <option value="周六">周六</option>
+                    <option value="周日">周日</option>
+                </select>
+            </div>
+            <div class="form-btns">
+                <button class="btn" style="background:#f5f5f5;" onclick="closeAddModal()">取消</button>
+                <button class="btn btn-start" onclick="addTask()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 计时器弹窗 -->
+    <div class="timer-modal" id="timerModal">
+        <div class="timer-content">
+            <div class="timer-icon" id="timerIcon">📚</div>
+            <div class="timer-task-name" id="timerTaskName">语文朗读</div>
+            <div class="timer-display" id="timerDisplay">00:00</div>
+            <div class="timer-progress">
+                <div class="timer-progress-bar" id="timerProgressBar" style="width:0%"></div>
+            </div>
+            <div class="timer-btns">
+                <button class="btn" id="pauseBtn" style="background:#FFD93D;" onclick="toggleTimer()">暂停</button>
+                <button class="btn btn-complete" onclick="completeTask()">完成</button>
+            </div>
+            <button class="btn" style="background:#f5f5f5;margin-top:10px;" onclick="closeTimer()">取消</button>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let points = parseInt(localStorage.getItem('points')) || 0;
+        let currentTask = null;
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+
+        // 分类配置
+        const categories = {
+            yuwen: { icon: '📚', name: '语文', class: 'cat-yuwen' },
+            shuxue: { icon: '🔢', name: '数学', class: 'cat-shuxue' },
+            yingyu: { icon: '🌏', name: '英语', class: 'cat-yingyu' },
+            kexue: { icon: '🔬', name: '科学', class: 'cat-kexue' },
+            meishu: { icon: '🎨', name: '美术', class: 'cat-meishu' },
+            yinyue: { icon: '🎵', name: '音乐', class: 'cat-yinyue' },
+            tiyu: { icon: '🏃', name: '体育', class: 'cat-tiyu' },
+            yuedu: { icon: '📖', name: '阅读', class: 'cat-yuedu' },
+            qita: { icon: '➕', name: '其他', class: 'cat-qita' }
+        };
+
+        // 初始化
+        function init() {
+            renderTasks();
+            renderWeekPlan();
+            renderCalendar();
+            updatePoints();
+        }
+
+        // 渲染今日任务
+        function renderTasks() {
+            const today = new Date().toLocaleDateString('zh-CN');
+            const todayTasks = tasks.filter(t => t.date === today);
+            const list = document.getElementById('taskList');
+            
+            if (todayTasks.length === 0) {
+                list.innerHTML = '<div style="text-align:center;padding:40px;color:#888;">📝 今天还没有任务，点击 + 添加</div>';
+                return;
+            }
+
+            list.innerHTML = todayTasks.map(task => `
+                <div class="task-card">
+                    <div class="task-icon ${categories[task.category].class}">
+                        ${categories[task.category].icon}
+                    </div>
+                    <div class="task-info">
+                        <div class="task-name">${task.name}</div>
+                        <div class="task-time">目标: ${task.duration}分钟</div>
+                        ${task.completed ? '<div style="color:var(--success);font-size:12px;">✅ 已完成</div>' : ''}
+                    </div>
+                    <div class="task-actions">
+                        ${task.completed ? 
+                            `<button class="btn" style="background:#f5f5f5;" onclick="deleteTask('${task.id}')">🗑️</button>` :
+                            `<button class="btn btn-start" onclick="startTimer('${task.id}')">▶️ 开始</button>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 渲染周计划
+        function renderWeekPlan() {
+            const weekPlan = document.getElementById('weekPlan');
+            const weekDays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            const today = new Date();
+            const dayOfWeek = today.getDay() || 7;
+            
+            let html = '';
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i - dayOfWeek + 1);
+                const dateStr = date.toLocaleDateString('zh-CN');
+                const dayTasks = tasks.filter(t => t.date === dateStr);
+                const completedCount = dayTasks.filter(t => t.completed).length;
+                const totalCount = dayTasks.length;
+                
+                let status = 'status-none';
+                if (totalCount > 0) {
+                    status = completedCount === totalCount ? 'status-complete' : 'status-partial';
+                }
+                
+                html += `
+                    <div class="day-card ${i === dayOfWeek - 1 ? 'today' : ''}">
+                        <div class="day-name">${weekDays[i]}</div>
+                        <div class="day-date">${date.getDate()}日</div>
+                        <div class="day-tasks">${completedCount}/${totalCount}项</div>
+                        <div class="day-status ${status}"></div>
+                    </div>
+                `;
+            }
+            weekPlan.innerHTML = html;
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = today.getMonth();
+            
+            document.getElementById('calendarMonth').innerText = `${year}年${month + 1}月`;
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+            let html = dayNames.map(d => `<div class="calendar-day-name">${d}</div>`).join('');
+            
+            // 空白天
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="calendar-day empty"></div>';
+            }
+            
+            // 日期
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const dateStr = date.toLocaleDateString('zh-CN');
+                const dayTasks = tasks.filter(t => t.date === dateStr);
+                const completedCount = dayTasks.filter(t => t.completed).length;
+                const totalCount = dayTasks.length;
+                
+                let dayClass = '';
+                if (day === today.getDate()) {
+                    dayClass = 'today';
+                } else if (totalCount > 0) {
+                    dayClass = completedCount === totalCount ? 'completed' : 'partial';
+                }
+                
+                html += `<div class="calendar-day ${dayClass}" onclick="showDayTasks('${dateStr}')">${day}</div>`;
+            }
+            
+            grid.innerHTML = html;
+        }
+
+        // 显示某天任务
+        function showDayTasks(dateStr) {
+            const dayTasks = tasks.filter(t => t.date === dateStr);
+            if (dayTasks.length === 0) {
+                alert(dateStr + ' 没有任务');
+                return;
+            }
+            alert(dateStr + ' 的任务:\n' + dayTasks.map(t => `${t.completed ? '✅' : '⬜'} ${t.name}`).join('\n'));
+        }
+
+        // 切换标签
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab')[tab === 'today' ? 0 : tab === 'week' ? 1 : tab === 'calendar' ? 2 : 3].classList.add('active');
+            
+            document.getElementById('todayTab').style.display = tab === 'today' ? 'block' : 'none';
+            document.getElementById('weekTab').style.display = tab === 'week' ? 'block' : 'none';
+            document.getElementById('calendarTab').style.display = tab === 'calendar' ? 'block' : 'none';
+            document.getElementById('statsTab').style.display = tab === 'stats' ? 'block' : 'none';
+        }
+
+        // 显示添加弹窗
+        function showAddModal() {
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        // 关闭添加弹窗
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('active');
+        }
+
+        // 添加任务
+        function addTask() {
+            const name = document.getElementById('taskName').value;
+            const category = document.getElementById('taskCategory').value;
+            const duration = parseInt(document.getElementById('taskDuration').value);
+            const dateSelect = document.getElementById('taskDate').value;
+            
+            if (!name) {
+                alert('请输入任务名称');
+                return;
+            }
+
+            let dateStr;
+            if (dateSelect === 'today') {
+                dateStr = new Date().toLocaleDateString('zh-CN');
+            } else if (dateSelect === 'tomorrow') {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                dateStr = tomorrow.toLocaleDateString('zh-CN');
+            } else {
+                const today = new Date();
+                const dayOfWeek = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+                const targetDay = dayOfWeek.indexOf(dateSelect);
+                const currentDay = today.getDay();
+                let daysToAdd = targetDay - currentDay;
+                if (daysToAdd <= 0) daysToAdd += 7;
+                today.setDate(today.getDate() + daysToAdd);
+                dateStr = today.toLocaleDateString('zh-CN');
+            }
+
+            const task = {
+                id: Date.now().toString(),
+                name,
+                category,
+                duration,
+                date: dateStr,
+                completed: false
+            };
+
+            tasks.push(task);
+            saveData();
+            closeAddModal();
+            renderTasks();
+            renderWeekPlan();
+            renderCalendar();
+            
+            // 清空表单
+            document.getElementById('taskName').value = '';
+        }
+
+        // 删除任务
+        function deleteTask(id) {
+            if (confirm('确定删除这个任务吗？')) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveData();
+                renderTasks();
+                renderWeekPlan();
+                renderCalendar();
+            }
+        }
+
+        // 开始计时
+        function startTimer(id) {
+            currentTask = tasks.find(t => t.id === id);
+            if (!currentTask) return;
+            
+            elapsedSeconds = 0;
+            document.getElementById('timerIcon').textContent = categories[currentTask.category].icon;
+            document.getElementById('timerTaskName').textContent = currentTask.name;
+            document.getElementById('timerModal').classList.add('active');
+            document.getElementById('pauseBtn').textContent = '暂停';
+            
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        // 更新计时器
+        function updateTimer() {
+            elapsedSeconds++;
+            const minutes = Math.floor(elapsedSeconds / 60);
+            const seconds = elapsedSeconds % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // 更新进度
+            const progress = Math.min((elapsedSeconds / (currentTask.duration * 60)) * 100, 100);
+            document.getElementById('timerProgressBar').style.width = progress + '%';
+        }
+
+        // 暂停/继续
+        function toggleTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                document.getElementById('pauseBtn').textContent = '继续';
+            } else {
+                timerInterval = setInterval(updateTimer, 1000);
+                document.getElementById('pauseBtn').textContent = '暂停';
+            }
+        }
+
+        // 完成计时
+        function completeTask() {
+            if (!currentTask) return;
+            
+            // 标记完成
+            currentTask.completed = true;
+            currentTask.actualDuration = elapsedSeconds;
+            
+            // 加分
+            let earnedPoints = 10;
+            if (elapsedSeconds >= currentTask.duration * 60) {
+                earnedPoints += 5; // 按时完成奖励
+            }
+            points += earnedPoints;
+            
+            saveData();
+            closeTimer();
+            renderTasks();
+            renderWeekPlan();
+            renderCalendar();
+            updatePoints();
+            
+            alert(`🎉 恭喜完成！获得 ${earnedPoints} 积分！`);
+        }
+
+        // 关闭计时器
+        function closeTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('timerModal').classList.remove('active');
+            document.getElementById('timerProgressBar').style.width = '0%';
+            currentTask = null;
+        }
+
+        // 更新积分显示
+        function updatePoints() {
+            document.getElementById('todayPoints').textContent = points;
+        }
+
+        // 保存数据
+        function saveData() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            localStorage.setItem('points', points.toString());
+        }
+
+        // 启动
+        init();
+    </script>
+</body>
+</html>
